@@ -8,6 +8,7 @@ from config_generator.components.funcs.csfle_teardown import CSFLETeardown
 from config_generator.components.funcs.fetch_build import FetchBuild
 from config_generator.components.funcs.fetch_det import FetchDET
 from config_generator.components.funcs.run_tests import RunTests
+from config_generator.components.funcs.upload_build import UploadBuild
 from config_generator.etc.cse.compile import CompileCommon
 from config_generator.etc.distros import compiler_to_vars, find_small_distro, make_distro_str
 from config_generator.etc.function import merge_defns
@@ -65,7 +66,7 @@ def tasks():
 
         commands = [
             RsCyrusOpenSSLCompile.call(vars=compile_vars if compile_vars else None),
-            FetchBuild.call(build_name=compile_task_name),
+            UploadBuild.call(),
         ]
 
         res.append(

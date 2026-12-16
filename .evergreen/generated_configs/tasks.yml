@@ -1907,9 +1907,7 @@ tasks:
         vars:
           CC: gcc
           CXX: g++
-      - func: fetch-build
-        vars:
-          BUILD_NAME: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-compile
+      - func: upload-build
   - name: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-test-latest-replica-auth
     run_on: rhel8-latest-small
     tags: [cse-rs-openssl, test, rhel8-latest, gcc, sasl-cyrus, cse, auth, replica, latest, openssl]
