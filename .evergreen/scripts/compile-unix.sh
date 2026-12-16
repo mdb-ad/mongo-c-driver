@@ -166,7 +166,18 @@ CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
 declare -a extra_configure_flags
 IFS=' ' read -ra extra_configure_flags <<<"${EXTRA_CONFIGURE_FLAGS:-}"
 
-if [[ "${COMPILE_LIBMONGOCRYPT}" == "ON" ]]; then
+if [[ "${COMPILE_LIBMONGOCRYPT_RS:-}" == "ON" ]]; then
+  echo "Installing libmongocrypt-rs (experimental Rust substitution)..."
+  # shellcheck source=.evergreen/scripts/compile-libmongocrypt-rs.sh
+  "${script_dir}/compile-libmongocrypt-rs.sh" "$(command -v cmake)" "${mongoc_dir}" "${install_dir}" &>output.txt || {
+    cat output.txt 1>&2
+    exit 1
+  }
+  echo "Installing libmongocrypt-rs... done."
+
+  # Fail if the C driver is unable to find the installed libmongocrypt-rs.
+  configure_flags_append "-DENABLE_CLIENT_SIDE_ENCRYPTION=ON"
+elif [[ "${COMPILE_LIBMONGOCRYPT}" == "ON" ]]; then
   echo "Installing libmongocrypt..."
   # shellcheck source=.evergreen/scripts/compile-libmongocrypt.sh
   "${script_dir}/compile-libmongocrypt.sh" "$(command -v cmake)" "${mongoc_dir}" "${install_dir}" &>output.txt || {
