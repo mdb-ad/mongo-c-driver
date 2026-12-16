@@ -37,15 +37,35 @@ compile_libmongocrypt_rs() {
   "$(dirname "${BASH_SOURCE[0]}")/compile-libmongocrypt.sh" \
     "${cmake_binary}" "${mongoc_dir}" "${install_dir}" || return 1
 
-  # Check out the Rust rewrite.
+  # Check out the Rust rewrite. Prefer a local checkout; otherwise download
+  # the GitHub source tarball directly. (Git clones are avoided on Evergreen
+  # hosts: the agents rewrite GitHub URLs with task-scoped credentials that
+  # cannot read repositories outside the mongodb org, causing git to attempt
+  # an interactive username prompt and fail.)
+  #
+  # The repository may be private: set LIBMONGOCRYPT_RS_TOKEN to a GitHub
+  # token with 'contents:read' access to mdb-ad/libmongocrypt-rs.
   declare rs_dir
   if [[ -n "${LIBMONGOCRYPT_RS_DIR:-}" ]]; then
     rs_dir="${LIBMONGOCRYPT_RS_DIR}"
   else
     declare -r ref="${LIBMONGOCRYPT_RS_REF:-main}"
     rs_dir="$(pwd)/libmongocrypt-rs"
-    git clone --depth=1 -q https://github.com/mdb-ad/libmongocrypt-rs \
-      --branch "${ref:?}" "${rs_dir}" || return 1
+    mkdir "${rs_dir}" || return 1
+
+    declare -a curl_flags=(--proto '=https' --tlsv1.2 -sfL)
+    if [[ -n "${LIBMONGOCRYPT_RS_TOKEN:-}" ]]; then
+      curl_flags+=(-H "Authorization: token ${LIBMONGOCRYPT_RS_TOKEN}")
+    fi
+
+    curl "${curl_flags[@]}" \
+      "https://github.com/mdb-ad/libmongocrypt-rs/archive/${ref:?}.tar.gz" |
+      tar -xz --strip-components=1 -C "${rs_dir}" || {
+      echo "Failed to download mdb-ad/libmongocrypt-rs '${ref}' tarball." >&2
+      echo "If the repository is private, set LIBMONGOCRYPT_RS_TOKEN to a" >&2
+      echo "GitHub token with 'contents:read' access, or set LIBMONGOCRYPT_RS_DIR." >&2
+      return 1
+    }
   fi
   declare -r rs_dir
 
@@ -70,15 +90,13 @@ compile_libmongocrypt_rs() {
   # Build the Rust cdylib ("libmongocrypt.dylib" / ".so").
   (cd "${rs_dir}" && cargo build --release --locked) || return 1
 
-  declare lib_suffix dylib_name
+  declare lib_suffix
   case "${OSTYPE}" in
     darwin*)
       lib_suffix="dylib"
-      dylib_name="libmongocrypt.0.dylib"
       ;;
     linux*)
       lib_suffix="so"
-      dylib_name="libmongocrypt.so.0"
       ;;
     *)
       echo "Unsupported OSTYPE '${OSTYPE}' for libmongocrypt-rs" >&2
@@ -92,15 +110,28 @@ compile_libmongocrypt_rs() {
     return 1
   fi
 
-  # Replace the C library with the Rust build. On macOS, rewrite the install
-  # ID so test binaries (which record it at link time) can load the library
-  # without an rpath entry.
+  # Locate the C-installed shared library (macOS: lib/, Linux: lib64/ with
+  # versioned symlinks) and overwrite it in place. The installed headers,
+  # symlinks and CMake package config all keep pointing at the same paths.
+  declare real_lib
   if [[ "${lib_suffix}" == "dylib" ]]; then
-    install_name_tool -id "${install_dir}/lib/${dylib_name}" "${rs_lib}" || return 1
+    real_lib="$(readlink -f "${install_dir}/lib/libmongocrypt.dylib")" || return 1
+  else
+    real_lib="$(readlink -f "${install_dir}/lib64/libmongocrypt.so")" || return 1
   fi
-  cp "${rs_lib}" "${install_dir}/lib/${dylib_name}" || return 1
+  if [[ ! -f "${real_lib}" ]]; then
+    echo "C libmongocrypt shared library not found in '${install_dir}'" >&2
+    return 1
+  fi
+  cp "${rs_lib}" "${real_lib}" || return 1
 
-  echo "libmongocrypt-rs substituted in ${install_dir}/lib"
+  # On macOS, rewrite the install ID so test binaries (which record it at
+  # link time) can load the library without an rpath entry.
+  if [[ "${lib_suffix}" == "dylib" ]]; then
+    install_name_tool -id "${real_lib}" "${real_lib}" || return 1
+  fi
+
+  echo "libmongocrypt-rs substituted in ${real_lib}"
 }
 
 compile_libmongocrypt_rs "${@}"
