@@ -131,6 +131,7 @@ functions:
     - command: expansions.update
       params:
         updates:
+          - { key: SSL, value: OPENSSL }
           - { key: SASL, value: CYRUS }
     - command: subprocess.exec
       type: test
@@ -140,6 +141,7 @@ functions:
         add_expansions_to_env: true
         env:
           COMPILE_LIBMONGOCRYPT: "ON"
+          COMPILE_LIBMONGOCRYPT_RS: "ON"
         args:
           - -c
           - EXTRA_CONFIGURE_FLAGS="-DENABLE_PIC=ON ${EXTRA_CONFIGURE_FLAGS}" .evergreen/scripts/compile.sh

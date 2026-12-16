@@ -22,10 +22,14 @@ RS_ENV = {'COMPILE_LIBMONGOCRYPT_RS': 'ON'}
 
 
 class RsCyrusOpenSSLCompile(CompileCommon):
+    ssl = 'OPENSSL'
     extra_env = RS_ENV
 
     name = 'cse-rs-sasl-cyrus-openssl-compile'
-    commands = CompileCommon.compile_commands(sasl='CYRUS')
+
+
+# Build the commands on the subclass so cls.ssl/cls.extra_env are visible.
+RsCyrusOpenSSLCompile.commands = RsCyrusOpenSSLCompile.compile_commands(sasl='CYRUS')
 
 
 def functions():
