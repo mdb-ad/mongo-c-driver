@@ -1899,6 +1899,61 @@ tasks:
     tags: [clang-format]
     commands:
       - func: clang-format
+  - name: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-compile
+    run_on: rhel8-latest-small
+    tags: [cse-rs-openssl, compile, rhel8-latest, gcc, sasl-cyrus, cse, openssl]
+    commands:
+      - func: cse-rs-sasl-cyrus-openssl-compile
+        vars:
+          CC: gcc
+          CXX: g++
+      - func: fetch-build
+        vars:
+          BUILD_NAME: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-compile
+  - name: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-test-latest-replica-auth
+    run_on: rhel8-latest-small
+    tags: [cse-rs-openssl, test, rhel8-latest, gcc, sasl-cyrus, cse, auth, replica, latest, openssl]
+    depends_on: [{ name: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-compile }]
+    commands:
+      - func: fetch-build
+        vars:
+          BUILD_NAME: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-compile
+      - command: expansions.update
+        params:
+          updates:
+            - { key: CC, value: gcc }
+            - { key: CXX, value: g++ }
+            - { key: AUTH, value: auth }
+            - { key: MONGODB_VERSION, value: latest }
+            - { key: TOPOLOGY, value: replica_set }
+            - { key: SSL, value: openssl }
+      - func: fetch-det
+      - func: bootstrap-mongo-orchestration
+      - func: csfle-setup
+      - func: run-tests
+      - func: csfle-teardown
+  - name: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-test-latest-server-auth
+    run_on: rhel8-latest-small
+    tags: [cse-rs-openssl, test, rhel8-latest, gcc, sasl-cyrus, cse, auth, server, latest, openssl]
+    depends_on: [{ name: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-compile }]
+    commands:
+      - func: fetch-build
+        vars:
+          BUILD_NAME: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-compile
+      - command: expansions.update
+        params:
+          updates:
+            - { key: CC, value: gcc }
+            - { key: CXX, value: g++ }
+            - { key: AUTH, value: auth }
+            - { key: MONGODB_VERSION, value: latest }
+            - { key: TOPOLOGY, value: server }
+            - { key: SSL, value: openssl }
+      - func: fetch-det
+      - func: bootstrap-mongo-orchestration
+      - func: csfle-setup
+      - func: run-tests
+      - func: csfle-teardown
   - name: cse-sasl-cyrus-darwinssl-macos-15-amd64-clang-compile
     run_on: macos-15-amd64
     tags: [cse-matrix-darwinssl, compile, macos-15-amd64, clang, cse, sasl-cyrus]

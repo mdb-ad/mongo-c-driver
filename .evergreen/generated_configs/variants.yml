@@ -225,6 +225,14 @@ buildvariants:
       CLIENT_SIDE_ENCRYPTION: "on"
     tasks:
       - name: .cse-matrix-winssl
+  - name: cse-rs-openssl
+    display_name: cse-rs-openssl (libmongocrypt-rs substitution)
+    expansions:
+      CLIENT_SIDE_ENCRYPTION: "on"
+    tasks:
+      - name: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-compile
+      - name: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-test-latest-replica-auth
+      - name: cse-rs-sasl-cyrus-openssl-rhel8-latest-gcc-test-latest-server-auth
   - name: dsc
     display_name: Disaggregated storage (DSC)
     tasks:

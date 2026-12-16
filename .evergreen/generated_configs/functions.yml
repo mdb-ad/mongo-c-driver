@@ -127,6 +127,22 @@ functions:
         args:
           - -c
           - uv run --frozen --only-group=format tools/format.py --mode=check
+  cse-rs-sasl-cyrus-openssl-compile:
+    - command: expansions.update
+      params:
+        updates:
+          - { key: SASL, value: CYRUS }
+    - command: subprocess.exec
+      type: test
+      params:
+        binary: bash
+        working_dir: mongoc
+        add_expansions_to_env: true
+        env:
+          COMPILE_LIBMONGOCRYPT: "ON"
+        args:
+          - -c
+          - EXTRA_CONFIGURE_FLAGS="-DENABLE_PIC=ON ${EXTRA_CONFIGURE_FLAGS}" .evergreen/scripts/compile.sh
   cse-sasl-cyrus-darwinssl-compile:
     - command: expansions.update
       params:

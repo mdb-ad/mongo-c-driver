@@ -8,16 +8,22 @@ from config_generator.etc.utils import bash_exec
 
 class CompileCommon(Function):
     ssl: ClassVar[str | None]
+    extra_env: ClassVar[dict[str, str]] = {}
 
     @classmethod
     def compile_commands(cls, sasl=None) -> list[EvgCommand]:
         updates = []
 
-        if cls.ssl:
+        if getattr(cls, 'ssl', None):
             updates.append(KeyValueParam(key='SSL', value=cls.ssl))
 
         if sasl:
             updates.append(KeyValueParam(key='SASL', value=sasl))
+
+        env = {
+            'COMPILE_LIBMONGOCRYPT': 'ON',
+            **cls.extra_env,
+        }
 
         return [
             expansions_update(updates=updates),
@@ -26,8 +32,6 @@ class CompileCommon(Function):
                 script='EXTRA_CONFIGURE_FLAGS="-DENABLE_PIC=ON ${EXTRA_CONFIGURE_FLAGS}" .evergreen/scripts/compile.sh',
                 working_dir='mongoc',
                 add_expansions_to_env=True,
-                env={
-                    'COMPILE_LIBMONGOCRYPT': 'ON',
-                },
+                env=env,
             ),
         ]
