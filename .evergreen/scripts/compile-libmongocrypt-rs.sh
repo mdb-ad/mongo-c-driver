@@ -49,9 +49,22 @@ compile_libmongocrypt_rs() {
   fi
   declare -r rs_dir
 
+  declare -r cargo="${LIBMONGOCRYPT_RS_CARGO:-cargo}"
+
   if [[ ! -f "${rs_dir}/Cargo.toml" ]]; then
     echo "libmongocrypt-rs checkout not found at '${rs_dir}'" >&2
     return 1
+  fi
+
+  # Build hosts may not have a Rust toolchain installed. Bootstrap rustup
+  # with the default stable toolchain if cargo is unavailable.
+  if ! command -v "${cargo}" >/dev/null 2>&1; then
+    if [[ ! -x "${HOME}/.cargo/bin/cargo" ]]; then
+      echo "cargo not found; installing rustup..."
+      curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+        sh -s -- -y --default-toolchain stable --profile minimal || return 1
+    fi
+    export PATH="${HOME}/.cargo/bin:${PATH}"
   fi
 
   # Build the Rust cdylib ("libmongocrypt.dylib" / ".so").
